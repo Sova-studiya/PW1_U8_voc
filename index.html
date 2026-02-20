@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English Games for Kids</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 40px;
+            text-align: center;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .menu-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .game-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 30px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            transition: transform 0.3s, background 0.3s;
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 15px 40px 0 rgba(31, 38, 135, 0.5);
+        }
+
+        .game-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.2));
+        }
+
+        .game-title {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .game-desc {
+            font-size: 1rem;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+
+        .play-btn {
+            margin-top: 25px;
+            padding: 12px 35px;
+            background: white;
+            color: #667eea;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .game-card:hover .play-btn {
+            transform: scale(1.1);
+        }
+
+        /* Floating shapes background animation */
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 20s infinite linear;
+            z-index: -1;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            .game-card {
+                max-width: 100%;
+                min-height: 250px;
+                padding: 20px;
+            }
+            
+            .game-icon {
+                font-size: 4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background shapes -->
+    <div class="shape" style="width: 100px; height: 100px; left: 10%; bottom: -100px; animation-duration: 15s;"></div>
+    <div class="shape" style="width: 150px; height: 150px; left: 70%; bottom: -150px; animation-duration: 25s; animation-delay: 5s;"></div>
+    <div class="shape" style="width: 80px; height: 80px; left: 40%; bottom: -80px; animation-duration: 18s; animation-delay: 2s;"></div>
+
+    <h1>🎮 English Games</h1>
+
+    <div class="menu-container">
+        <!-- Game 1 Link -->
+        <a href="memory.html" class="game-card">
+            <div class="game-icon">🎬</div>
+            <div class="game-title">Video Memory</div>
+            <div class="game-desc">Find matching pairs of videos! Flip the cards and watch the clips.</div>
+            <div class="play-btn">Play Now</div>
+        </a>
+
+        <!-- Game 2 Link -->
+        <a href="listen.html" class="game-card">
+            <div class="game-icon">🎧</div>
+            <div class="game-title">Listen & Choose</div>
+            <div class="game-desc">Listen to the sound and click the correct picture. Reach 10 points to win!</div>
+            <div class="play-btn">Play Now</div>
+        </a>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Video Memory</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-info {
+            color: white;
+            margin-bottom: 15px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            text-align: center;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 700px;
+            width: 100%;
+            perspective: 1000px;
+            padding: 10px;
+        }
+
+        .card {
+            aspect-ratio: 4/3;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            cursor: default;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: white;
+        }
+
+        .card-front::before {
+            content: "🎬";
+            font-size: clamp(1.5rem, 6vw, 3rem);
+        }
+
+        .card-back {
+            background: white;
+            transform: rotateY(180deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-back video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .card-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255,255,255,0.95);
+            padding: 6px 8px;
+            text-align: center;
+            font-size: clamp(0.65rem, 2vw, 0.85rem);
+            font-weight: bold;
+            color: #333;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        .restart-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            background: #fff;
+            color: #667eea;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .restart-btn:active {
+            transform: translateY(0);
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: transform 0.5s;
+            max-width: 90%;
+            width: 350px;
+        }
+
+        .win-message.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .win-message h2 {
+            color: #667eea;
+            font-size: clamp(1.3rem, 4vw, 2rem);
+            margin-bottom: 15px;
+        }
+
+        .win-message p {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Desktop - wider layout */
+        @media (min-width: 768px) {
+            .game-board {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+                max-width: 900px;
+            }
+            
+            .card {
+                aspect-ratio: 4/3;
+            }
+        }
+
+        /* Large desktop */
+        @media (min-width: 1024px) {
+            .game-board {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+                max-width: 1000px;
+            }
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #667eea;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 Video Memory</h1>
+    <div class="game-info">
+        Pairs found: <span id="pairs">0</span> / 6
+    </div>
+    
+    <div class="game-board" id="gameBoard"></div>
+    
+    <button class="restart-btn" onclick="initGame()">🔄 New Game</button>
+    
+    <div class="overlay" id="overlay"></div>
+    <div class="win-message" id="winMessage">
+        <h2>🎉 Congratulations!</h2>
+        <p>You found all pairs!</p>
+        <button class="restart-btn" onclick="closeWinMessage()">Play Again</button>
+    </div>
+
+    <script>
+        const videos = [
+            { id: 1, name: 'I_have_a_glass_of_water', label: 'I have a glass of water' },
+            { id: 2, name: 'I_jump', label: 'I jump' },
+            { id: 3, name: 'I_bend_my_knees', label: 'I bend my knees' },
+            { id: 4, name: 'I_wash_my_face', label: 'I wash my face' },
+            { id: 5, name: 'I_get_out_of_bed', label: 'I get out of bed' },
+            { id: 6, name: 'I_clean_my_teeth', label: 'I clean my teeth' }
+        ];
+
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let isLocked = false;
+        let currentVideo = null;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createCard(video, index) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.id = video.id;
+            card.dataset.index = index;
+            
+            card.innerHTML = `
+                <div class="card-face card-front"></div>
+                <div class="card-face card-back">
+                    <video preload="metadata">
+                        <source src="video/${video.name}.mp4" type="video/mp4">
+                        Your browser does not support video.
+                    </video>
+                    <div class="card-label">${video.label}</div>
+                </div>
+            `;
+            
+            card.addEventListener('click', () => flipCard(card));
+            return card;
+        }
+
+        function flipCard(card) {
+            if (isLocked) return;
+            if (card.classList.contains('flipped')) return;
+            if (card.classList.contains('matched')) return;
+            if (flippedCards.length >= 2) return;
+            
+            // Flip the card
+            card.classList.add('flipped');
+            const video = card.querySelector('video');
+            
+            // Play video
+            video.currentTime = 0;
+            video.play();
+            currentVideo = video;
+            
+            // Lock board while video plays
+            isLocked = true;
+            
+            flippedCards.push(card);
+            
+            // When video ends
+            video.onended = function() {
+                handleVideoEnd(card);
+            };
+            
+            // Handle video errors or if it can't play
+            video.onerror = function() {
+                console.error('Video failed to load:', video.src);
+                handleVideoEnd(card);
+            };
+        }
+
+        function handleVideoEnd(card) {
+            if (flippedCards.length === 1) {
+                // First card flipped
+                isLocked = false;
+                currentVideo = null;
+            } else if (flippedCards.length === 2) {
+                // Second card flipped - check for match
+                const [card1, card2] = flippedCards;
+                const id1 = card1.dataset.id;
+                const id2 = card2.dataset.id;
+                
+                if (id1 === id2) {
+                    // Match found
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    document.getElementById('pairs').textContent = matchedPairs;
+                    
+                    if (matchedPairs === videos.length) {
+                        setTimeout(showWinMessage, 500);
+                    }
+                } else {
+                    // No match - flip back after delay
+                    setTimeout(() => {
+                        card1.classList.remove('flipped');
+                        card2.classList.remove('flipped');
+                        const vid1 = card1.querySelector('video');
+                        const vid2 = card2.querySelector('video');
+                        vid1.pause();
+                        vid1.currentTime = 0;
+                        vid2.pause();
+                        vid2.currentTime = 0;
+                    }, 1000);
+                }
+                
+                flippedCards = [];
+                isLocked = false;
+                currentVideo = null;
+            }
+        }
+
+        function showWinMessage() {
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('winMessage').classList.add('show');
+        }
+
+        function closeWinMessage() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('winMessage').classList.remove('show');
+            initGame();
+        }
+
+        function initGame() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            flippedCards = [];
+            matchedPairs = 0;
+            isLocked = false;
+            currentVideo = null;
+            document.getElementById('pairs').textContent = '0';
+            
+            // Create pairs and shuffle
+            cards = [...videos, ...videos];
+            cards = shuffle(cards);
+            
+            // Create card elements
+            cards.forEach((video, index) => {
+                const cardElement = createCard(video, index);
+                board.appendChild(cardElement);
+            });
+        }
+
+        // Prevent double-tap zoom on mobile
+        document.addEventListener('dblclick', function(event) {
+            event.preventDefault();
+        }, { passive: false });
+
+        // Initialize game on load
+        window.onload = initGame;
+    </script>
+</body>
+</html>

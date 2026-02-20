@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Listen and Choose</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: clamp(1.3rem, 4vw, 1.8rem);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-board {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 25px;
+            border-radius: 25px;
+            color: white;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .score-board span {
+            font-size: 1.3em;
+        }
+
+        .instruction {
+            background: rgba(255,255,255,0.9);
+            padding: 12px 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #333;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            max-width: 600px;
+        }
+
+        .sound-indicator {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: pulse 2s infinite;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .sound-indicator.playing {
+            animation: pulse 0.5s infinite;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 700px;
+            width: 100%;
+            perspective: 1000px;
+            padding: 10px;
+        }
+
+        .card {
+            aspect-ratio: 4/3;
+            position: relative;
+            cursor: pointer;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .card-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255,255,255,0.95);
+            padding: 8px 10px;
+            text-align: center;
+            font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+            font-weight: bold;
+            color: #333;
+        }
+
+        .card.correct {
+            animation: correctPulse 0.5s;
+        }
+
+        .card.wrong {
+            animation: shake 0.5s;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .video-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: transform 0.5s;
+            max-width: 90%;
+            width: 500px;
+        }
+
+        .video-modal.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .video-modal video {
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        .video-modal h3 {
+            margin-top: 15px;
+            text-align: center;
+            color: #38ef7d;
+            font-size: 1.3rem;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Fireworks and Confetti */
+        .firework {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 2000;
+            animation: confetti-fall 3s linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1001;
+            transition: transform 0.5s;
+            max-width: 90%;
+            width: 400px;
+        }
+
+        .win-message.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .win-message h2 {
+            color: #667eea;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            margin-bottom: 20px;
+        }
+
+        .win-message p {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .restart-btn {
+            padding: 12px 30px;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        @media (min-width: 768px) {
+            .game-board {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+                max-width: 900px;
+            }
+        }
+
+        .speaker-icon {
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎧 Listen and Choose</h1>
+    <div class="score-board">
+        Score: <span id="score">0</span> / 10
+    </div>
+    <div class="instruction">
+        Listen to the sound and click the matching card!
+    </div>
+    
+    <div class="sound-indicator" id="soundIndicator" onclick="playCurrentSound()">
+        <span class="speaker-icon">🔊</span>
+        <span>Play Sound Again</span>
+    </div>
+    
+    <div class="game-board" id="gameBoard"></div>
+    
+    <div class="overlay" id="overlay"></div>
+    <div class="video-modal" id="videoModal">
+        <video id="videoPlayer" controls></video>
+        <h3>✓ Correct!</h3>
+    </div>
+    <div class="win-message" id="winMessage">
+        <h2>🎉 Congratulations!</h2>
+        <p>You reached 10 points!</p>
+        <button class="restart-btn" onclick="initGame()">Play Again</button>
+    </div>
+
+    <script>
+        const videos = [
+            { id: 1, name: 'I_have_a_glass_of_water', label: 'I have a glass of water' },
+            { id: 2, name: 'I_jump', label: 'I jump' },
+            { id: 3, name: 'I_bend_my_knees', label: 'I bend my knees' },
+            { id: 4, name: 'I_wash_my_face', label: 'I wash my face' },
+            { id: 5, name: 'I_get_out_of_bed', label: 'I get out of bed' },
+            { id: 6, name: 'I_clean_my_teeth', label: 'I clean my teeth' }
+        ];
+
+        let score = 0;
+        let currentTarget = null;
+        let currentAudio = null;
+        let isPlaying = false;
+        let lastTargetId = null;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function getRandomVideo() {
+            let randomIndex;
+            let newVideo;
+            do {
+                randomIndex = Math.floor(Math.random() * videos.length);
+                newVideo = videos[randomIndex];
+            } while (lastTargetId !== null && newVideo.id === lastTargetId);
+            
+            lastTargetId = newVideo.id;
+            return newVideo;
+        }
+
+        function playCurrentSound() {
+            if (!currentTarget || isPlaying) return;
+            
+            isPlaying = true;
+            const indicator = document.getElementById('soundIndicator');
+            indicator.classList.add('playing');
+            
+            const audio = new Audio(`video/${currentTarget.name}.mp4`);
+            currentAudio = audio;
+            
+            audio.play().catch(err => {
+                console.error('Audio play failed:', err);
+                isPlaying = false;
+                indicator.classList.remove('playing');
+            });
+            
+            audio.onended = function() {
+                isPlaying = false;
+                indicator.classList.remove('playing');
+            };
+            
+            audio.onerror = function() {
+                console.error('Audio load failed');
+                isPlaying = false;
+                indicator.classList.remove('playing');
+            };
+        }
+
+        function createCard(video) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.id = video.id;
+            
+            const videoEl = document.createElement('video');
+            videoEl.className = 'card-image';
+            videoEl.src = `video/${video.name}.mp4`;
+            videoEl.muted = true;
+            videoEl.preload = 'auto';
+            
+            videoEl.addEventListener('loadeddata', function() {
+                videoEl.currentTime = 0.5;
+            });
+            
+            const label = document.createElement('div');
+            label.className = 'card-label';
+            label.textContent = video.label;
+            
+            card.appendChild(videoEl);
+            card.appendChild(label);
+            
+            card.addEventListener('click', () => handleCardClick(card, video));
+            return card;
+        }
+
+        function handleCardClick(card, video) {
+            if (isPlaying || !currentTarget) return;
+            
+            if (video.id === currentTarget.id) {
+                card.classList.add('correct');
+                score++;
+                updateScore();
+                
+                setTimeout(() => {
+                    card.classList.remove('correct');
+                }, 500);
+                
+                if (score >= 10) {
+                    setTimeout(() => showWinCelebration(), 500);
+                } else {
+                    setTimeout(() => {
+                        showVideoReward(currentTarget);
+                    }, 300);
+                }
+            } else {
+                card.classList.add('wrong');
+                score = Math.max(0, score - 2);
+                updateScore();
+                
+                setTimeout(() => {
+                    card.classList.remove('wrong');
+                    playCurrentSound();
+                }, 500);
+            }
+        }
+
+        function showVideoReward(video) {
+            const modal = document.getElementById('videoModal');
+            const overlay = document.getElementById('overlay');
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            videoPlayer.src = `video/${video.name}.mp4`;
+            modal.classList.add('show');
+            overlay.classList.add('show');
+            
+            videoPlayer.play();
+            
+            videoPlayer.onended = function() {
+                setTimeout(() => {
+                    modal.classList.remove('show');
+                    overlay.classList.remove('show');
+                    videoPlayer.pause();
+                    videoPlayer.src = '';
+                    nextRound();
+                }, 1000);
+            };
+        }
+
+        function nextRound() {
+            currentTarget = getRandomVideo();
+            setTimeout(() => {
+                playCurrentSound();
+            }, 500);
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function createFirework(x, y) {
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500', '#ff69b4'];
+            
+            for (let i = 0; i < 30; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.left = x + 'px';
+                firework.style.top = y + 'px';
+                firework.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                const angle = (Math.PI * 2 * i) / 30;
+                const velocity = 100 + Math.random() * 100;
+                const vx = Math.cos(angle) * velocity;
+                const vy = Math.sin(angle) * velocity;
+                
+                document.body.appendChild(firework);
+                
+                let posX = x;
+                let posY = y;
+                let opacity = 1;
+                
+                const animate = () => {
+                    posX += vx * 0.02;
+                    posY += vy * 0.02;
+                    opacity -= 0.02;
+                    
+                    firework.style.left = posX + 'px';
+                    firework.style.top = posY + 'px';
+                    firework.style.opacity = opacity;
+                    
+                    if (opacity > 0) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        firework.remove();
+                    }
+                };
+                
+                requestAnimationFrame(animate);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500', '#ff69b4'];
+            
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 30);
+            }
+        }
+
+        function playApplause() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const bufferSize = audioContext.sampleRate * 2;
+                    const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    
+                    for (let j = 0; j < bufferSize; j++) {
+                        data[j] = Math.random() * 2 - 1;
+                    }
+                    
+                    const noise = audioContext.createBufferSource();
+                    noise.buffer = buffer;
+                    
+                    const filter = audioContext.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1000 + Math.random() * 1000;
+                    
+                    const gainNode = audioContext.createGain();
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 2);
+                    
+                    noise.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    noise.start();
+                }, i * 200);
+            }
+        }
+
+        function showWinCelebration() {
+            const overlay = document.getElementById('overlay');
+            const winMessage = document.getElementById('winMessage');
+            
+            overlay.classList.add('show');
+            
+            let fireworksCount = 0;
+            const fireworksInterval = setInterval(() => {
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * (window.innerHeight / 2);
+                createFirework(x, y);
+                fireworksCount++;
+                
+                if (fireworksCount >= 10) {
+                    clearInterval(fireworksInterval);
+                }
+            }, 300);
+            
+            createConfetti();
+            playApplause();
+            
+            setTimeout(() => {
+                winMessage.classList.add('show');
+            }, 1500);
+        }
+
+        function initGame() {
+            const board = document.getElementById('gameBoard');
+            const overlay = document.getElementById('overlay');
+            const winMessage = document.getElementById('winMessage');
+            
+            board.innerHTML = '';
+            overlay.classList.remove('show');
+            winMessage.classList.remove('show');
+            score = 0;
+            lastTargetId = null;
+            updateScore();
+            
+            const shuffledVideos = shuffle([...videos]);
+            shuffledVideos.forEach(video => {
+                const cardElement = createCard(video);
+                board.appendChild(cardElement);
+            });
+            
+            setTimeout(() => {
+                currentTarget = getRandomVideo();
+                playCurrentSound();
+            }, 500);
+        }
+
+        document.addEventListener('dblclick', function(event) {
+            event.preventDefault();
+        }, { passive: false });
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
